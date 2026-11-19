@@ -1,0 +1,10 @@
+{
+  "id": "duckfight-practice-v1",
+  "status": "practice; final event settings not frozen",
+  "ui": {"radius_m": 1.0, "round_limit_s": 30, "mode": "single", "seed": 2},
+  "exhibition": {"radius_m": 0.5, "round_limit_s": 30, "seed": 2},
+  "referee": {"ringout_grace_s": 0.1, "boundary": "trunk XY strictly beyond radius", "falls": "legal", "timeouts": "draw", "simultaneous_ringouts": "draw"},
+  "series": {"wins_required": 2, "maximum_rounds": 5, "swap_sides_after_draws": true},
+  "physics_hz": 200,
+  "policy_hz": 50
+}

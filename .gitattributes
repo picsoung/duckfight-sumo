@@ -1,0 +1,6 @@
+# Preserve unmodified third-party browser code and license line endings.
+src/duckfight/static/vendor/** -whitespace
+src/duckfight/static/fonts/*.txt -whitespace
+*.stl binary
+*.onnx binary
+*.glb binary
