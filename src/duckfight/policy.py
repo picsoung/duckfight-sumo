@@ -49,6 +49,20 @@ class HoldPolicy:
         return np.zeros(14, dtype=np.float32)
 
 
+def report_metadata(metadata):
+    """Bound descriptive metadata in reports without changing loader inputs."""
+    summary, used = {}, 0
+    for key, value in sorted(metadata.items()):
+        if len(key) > 128 or len(value) > 4096 or len(summary) >= 32:
+            continue
+        size = len(key.encode("utf-8")) + len(value.encode("utf-8"))
+        if size > 4096 or used + size > 16 * 1024:
+            continue
+        summary[key] = value
+        used += size
+    return summary, len(metadata) - len(summary)
+
+
 class OnnxPolicy:
     def __init__(self, path: Path, budget: float = 0.2):
         self.budget = budget
@@ -96,14 +110,17 @@ class OnnxPolicy:
                 )
             # Export metadata is rounded to 3 decimals. Use the exact shared HOME.
         self.input_name, self.output_name = inp.name, out.name
+        metadata_summary, metadata_omitted = report_metadata(meta)
         self.identity = {
             "name": path.stem,
             "source": path.name,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "contract": "sumo_v1" if self.width == 72 else "locomotion_v1",
             "action_scale": self.scale,
-            "metadata": meta,
+            "metadata": metadata_summary,
         }
+        if metadata_omitted:
+            self.identity["metadata_omitted"] = metadata_omitted
 
     def act(self, obs):
         options = ort.RunOptions()

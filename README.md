@@ -62,6 +62,12 @@ fresh seeds; one attractive replay does not measure strength. Results depend on
 platform and pinned dependencies. Official event runs must use one announced
 runner platform. Policies and model snapshots are frozen into each saved match.
 
+## Organizer portal integration
+
+The optional [portal runner](docs/PORTAL_RUNNER.md) connects this CPU referee to
+the DuckFightClub competition desk for model validation, evaluations, live games
+and replay uploads. Local training and the match UI still work without an account.
+
 ## Development
 
 ```bash
