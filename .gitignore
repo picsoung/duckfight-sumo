@@ -10,3 +10,5 @@ policies/
 .env*
 .DS_Store
 node_modules/
+offline-kit/
+duckfight-offline-access.json
