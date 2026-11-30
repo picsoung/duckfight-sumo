@@ -68,5 +68,7 @@ That is a fault guard, **not a guarantee of 50 Hz real time**: both actors and
 physics must finish within the shared 20 ms control interval to sustain 1×.
 The final event compute budget and hardware still need to be announced.
 
-The local prototype is for trusted local files. A public submission service
-with isolated validation/execution and tournament administration is not provided.
+Use trusted policies in the local console. The separate
+[competition desk](https://duckfight.club/club/) provides team submissions and
+organizer-controlled games when a division is open. Its
+[isolated runner](PORTAL_RUNNER.md) is optional for local practice.

@@ -1,0 +1,11 @@
+{
+  "contract": "sumo_v1",
+  "input": [1, 72],
+  "output": [1, 14],
+  "policy": "rookie-starter.onnx",
+  "sha256": "3e5bbe562c54a2a191c090f9e5af6ee816cce5b3f291d261777ae994f9e38733",
+  "parameters": "rookie-parameters.json",
+  "walker": "alpha_walking.onnx",
+  "walker_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "description": "Scripted commander with a frozen pretrained walker. Not a trained sumo champion."
+}

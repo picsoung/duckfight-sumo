@@ -16,6 +16,9 @@ The original DuckFightClub simulator code is distributed under Apache-2.0
 | FOST logo | Official `https://joinfost.io/` header asset | Brand artwork retains its owner's rights. |
 
 Robot and baseline file hashes are in `src/duckfight/assets/manifest.json`.
+The derived rookie starter embeds the same Apache-2.0 Alpha Walking network
+with the original scripted commander. Its provenance, exact parameters and
+hashes are in `examples/baselines/README.md` and `manifest.json` there.
 No uploaded participant policies, private match history, credentials, team
 registration data or sponsor payment code are included in this repository.
 
