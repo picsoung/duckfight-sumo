@@ -5,13 +5,15 @@ from pathlib import Path
 
 import numpy as np
 
-from .policy import OnnxPolicy
+from .policy import OnnxPolicy, resolve_strategy
 
 
-def validate_policy(path: Path) -> dict:
+def validate_policy(path: Path, *, team: bool = False) -> dict:
     if path.stat().st_size > 32 * 1024 * 1024:
         raise ValueError("Policy files must be 32 MiB or smaller")
     policy = OnnxPolicy(path)
+    if team:
+        policy.identity["strategy"] = resolve_strategy(policy.identity, "file")
     obs = np.zeros(policy.width, dtype=np.float32)
     obs[5] = -1
     if policy.width == 72:

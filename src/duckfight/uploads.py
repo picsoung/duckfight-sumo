@@ -71,6 +71,7 @@ async def upload_policy(request: Request, directory: Path) -> dict:
             "name": destination.stem,
             "sha256": fingerprint,
             "contract": policy.identity["contract"],
+            "declared_tactic": policy.identity["declared_tactic"],
             "size": size,
         }
     finally:

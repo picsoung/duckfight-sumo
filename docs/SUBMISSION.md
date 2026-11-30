@@ -6,6 +6,9 @@ runs your policy; you do not need to bring a physical robot or attend in person.
 ## Policy checklist
 
 - One self-contained `.onnx`, no larger than **32 MiB**.
+- Submit the behavior you want the referee to run. Autonomous sumo policies
+  contain their own strategy. If your division accepts 61-input walkers,
+  [declare the tactic inside the ONNX](POLICY_CONTRACT.md#inputs).
 - For the beginner exercise: float32 `[1,72]` in, float32 `[1,14]` out,
   metadata `duckfight_contract=sumo_v1`.
 - Include the walking network, normalization and commander in that same file.
@@ -15,7 +18,7 @@ runs your policy; you do not need to bring a physical robot or attend in person.
 - Keep a copy of the exact submitted file. Later training must not overwrite it.
 
 ```sh
-uv run duckfight validate runs/my-first-training/best.onnx
+uv run duckfight validate --team runs/my-first-training/best.onnx
 uv run python -c "from pathlib import Path; import hashlib; p=Path('runs/my-first-training/best.onnx'); print(hashlib.sha256(p.read_bytes()).hexdigest())"
 ```
 

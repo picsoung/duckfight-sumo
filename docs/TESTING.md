@@ -11,7 +11,8 @@ uv run duckfight serve
 
 Open http://127.0.0.1:8000. Upload ONNX files for either corner, select the ring
 and round limit, and start. Choose Single bout to run one round at a time or
-Best of 3 for first-to-two. A 72-input autonomous actor disables app tactics.
+Best of 3 for first-to-two. Each team file supplies its own behavior, either
+as an autonomous graph or a walking policy with a [declared tactic](POLICY_CONTRACT.md#inputs).
 The match freezes policy bytes; editing the file affects a later match only.
 
 Choose Camera for Wide, Ringside, Overhead, Slow orbit, Follow fight or Director.

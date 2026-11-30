@@ -9,7 +9,7 @@ import mujoco
 import numpy as np
 
 from .config import CONTROL_DT, DECIMATION, DT, Rules
-from .policy import PolicyFault, commands
+from .policy import PolicyFault, commands, resolve_strategy
 from .referee import Referee, Verdict
 from .scene import Arena
 from .vendor.actuator import Servos
@@ -34,7 +34,10 @@ class Duel:
         self.data = mujoco.MjData(self.model)
         self.data.qpos[:] = arena.initial_qpos
         self.policies = policies
-        self.strategies = strategies
+        self.strategies = [
+            resolve_strategy(p.identity, strategy)
+            for p, strategy in zip(policies, strategies, strict=True)
+        ]
         self.last_actions = np.zeros((2, 14), dtype=np.float32)
         streams = np.random.SeedSequence(seed).spawn(2)
         self.servos = [
@@ -69,10 +72,6 @@ class Duel:
         r, opponent = self.arena.robots[side], self.arena.robots[1 - side]
         policy = self.policies[side]
         own, other = self.location(side), self.location(1 - side)
-        command = commands(self.strategies[side], own, other, elapsed, fighting, self.rules.radius)
-        # sumo_v1 is autonomous: its 13D command block is zero, with tactics in the extra block.
-        if policy.width == 72:
-            command[:] = 0
         obs = np.empty(policy.width, dtype=np.float32)
         gyro = self.model.sensor(r.prefix + "imu_ang_vel").adr[0]
         rotation = self.data.xmat[r.trunk].reshape(3, 3)
@@ -81,7 +80,11 @@ class Duel:
         obs[6:20] = self.data.qpos[r.qpos] - policy.home
         obs[20:34] = self.prev_vel[side]
         obs[34:48] = self.last_actions[side]
-        obs[48:61] = command
+        obs[48:61] = (
+            0
+            if policy.width == 72
+            else commands(self.strategies[side], own, other, elapsed, fighting, self.rules.radius)
+        )
         if policy.width == 72:
             c, s = math.cos(own[2]), math.sin(own[2])
             yaw_inv = np.array([[c, s], [-s, c]])

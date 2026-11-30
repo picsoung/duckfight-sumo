@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Start team matches by selecting two ONNX files. Autonomous policies carry
+  their own behavior. Team walkers declare their tactic using `duckfight_tactic`.
+
 ## 0.2.0 — 30 November 2026
 
 - Add a pinned beginner workshop guide, French challenge brief, submission

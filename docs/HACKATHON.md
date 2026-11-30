@@ -48,8 +48,8 @@ referee's result. Camera moves, sound and fullscreen are optional controls.
 
 Then upload `examples/baselines/rookie-starter.onnx` into either corner for
 your own practice match. It contains both a simple fighting commander and the
-pretrained Alpha Walking network. The UI's tactics selector is ignored for
-this autonomous `sumo_v1` policy.
+pretrained Alpha Walking network. Selecting the file selects its fighting
+behavior, so the organizer can start the match immediately.
 
 For the exercises below, use **0.5 m radius and 30-second bouts**, matching the
 exhibition. Normal UI practice defaults to a larger 1 m ring: change it when

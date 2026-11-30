@@ -14,12 +14,29 @@ training does not automatically bundle it. See the runnable combined-graph examp
 
 ## Inputs
 
-`locomotion_v1`: `[1,61]`. The app supplies published Pressure, Counter, Chase,
-Retreat or Hold tactics. These actors do not directly observe the opponent.
+`locomotion_v1`: `[1,61]`. A team submitting a walking policy chooses its
+movement commands by setting the ONNX metadata field `duckfight_tactic` to
+`pressure`, `counter`, `chase`, `retreat`, or `idle` (hold position).
+The arena reads that declaration and generates the movement command each step.
+For example, to enter an existing self-contained walker with Counter:
+
+```python
+import onnx
+
+model = onnx.load("walker.onnx")
+metadata = {item.key: item.value for item in model.metadata_props}
+metadata["duckfight_tactic"] = "counter"
+onnx.helper.set_model_props(model, metadata)
+onnx.save(model, "team-counter.onnx")
+```
+
+Submit the resulting file. Changing the tactic creates a different version of
+the policy. An undeclared team walker needs a new export before entering a
+match. The two bundled practice opponents have fixed exhibition roles.
 
 `sumo_v1`: `[1,72]`, with custom metadata `duckfight_contract=sumo_v1`. The actor
-chooses its own actions; the app ignores the tactics selector and zeros indices
-48–60. These are simulator observations, not a promised physical-robot interface.
+chooses its own actions and needs no tactic declaration. The simulator zeros
+indices 48–60. These observations describe the simulated arena.
 
 | Indices | Values | Units and convention |
 | --- | --- | --- |
@@ -61,7 +78,9 @@ do not silently bake the scale into the graph and apply it a second time.
 
 ## Runtime checks
 
-`duckfight validate FILE.onnx` checks loading, contract, metadata and a finite
+`duckfight validate --team FILE.onnx` checks that the file supplies everything
+needed for a team match. The general `duckfight validate FILE.onnx` check also
+supports untagged walkers used as training baselines. Both check loading, contract, metadata and a finite
 test inference. Then use the actual evaluator to exercise observations in physics.
 The present implementation has a 200 ms per-call inference termination guard.
 That is a fault guard, **not a guarantee of 50 Hz real time**: both actors and

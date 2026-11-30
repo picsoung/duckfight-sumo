@@ -19,7 +19,7 @@ to be sumo-trained or proven strong against arbitrary opponents.
 
 The exhibition uses a smaller practice ring to make contact easier to reach.
 Its default match seed is 2, selected as a reproducible local ring-out example.
-Ring size, seed, policies and tactics remain editable. A timeout is a draw.
+Choose the two policy files, ring size and seed. A timeout is a draw.
 Use the evaluation command in [README.md](README.md) to compare on both sides
 and inspect every outcome, including draws and faults. Small local samples are
 demonstrations rather than an official ranking.
@@ -39,7 +39,7 @@ and one `[1,14]` float32 output, using the shared joint order and home pose.
 
 | Contract | Input | How it fights |
 | --- | --- | --- |
-| `locomotion_v1` | `[1,61]` | Use Pressure, Counter, Chase, Retreat or Hold position to command the model. |
+| `locomotion_v1` | `[1,61]` | The team declares its movement tactic in the ONNX metadata field `duckfight_tactic`. |
 | `sumo_v1` | `[1,72]` | The policy observes opponent/boundary state and chooses its own actions. Tactics are ignored. |
 
 A 72-input model must include custom metadata `duckfight_contract=sumo_v1`.

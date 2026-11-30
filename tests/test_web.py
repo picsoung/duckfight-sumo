@@ -4,7 +4,9 @@ from itertools import pairwise
 
 import pytest
 from fastapi.testclient import TestClient
+from test_policy import make_policy
 
+from duckfight.download import BUNDLED
 from duckfight.web import create_app
 
 
@@ -29,6 +31,57 @@ def test_exhibition_is_unavailable_without_verified_baselines(client):
     assert presets["exhibition"]["available"] is False
     assert presets["exhibition"]["request"]["mode"] == "single"
     assert set(presets["tactics"]) >= {"pressure", "counter"}
+
+
+def test_team_corners_run_the_policy_files_without_tactic_fields(client, tmp_path):
+    models = [
+        ("autonomous", 72, {"duckfight_contract": "sumo_v1"}, "autonomous"),
+        ("walker", 61, {"duckfight_tactic": "retreat"}, "retreat"),
+    ]
+    for name, width, metadata, strategy in models:
+        path = make_policy(tmp_path / f"{name}.onnx", width=width, metadata=metadata)
+        item = client.post(
+            "/api/policies", params={"filename": path.name}, content=path.read_bytes()
+        )
+        assert item.status_code == 201 and item.json()["strategy"] == strategy
+    response = client.post(
+        "/api/matches",
+        json={
+            "a": "autonomous.onnx",
+            "b": "walker.onnx",
+            "mode": "single",
+            "time_limit": 0.1,
+            "realtime": False,
+        },
+    )
+    assert response.status_code == 202
+    identity = response.json()["id"]
+    for _ in range(100):
+        state = client.get(f"/api/matches/{identity}").json()
+        if state["progress"]["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert state["progress"]["status"] == "draw", state
+    assert [p["strategy"] for p in state["match"]["policies"]] == ["autonomous", "retreat"]
+
+
+def test_undeclared_walker_does_not_inherit_exhibition_tactic_by_name(client, tmp_path):
+    custom = make_policy(tmp_path / "fake.onnx")
+    item = client.post(
+        "/api/policies", params={"filename": "alpha_walking.onnx"}, content=custom.read_bytes()
+    ).json()
+    assert "duckfight_tactic" in item["match_error"]
+    assert "duckfight_tactic" in client.get("/api/policies").json()[1]["match_error"]
+    for override in ({}, {"a_strategy": "pressure"}):
+        response = client.post("/api/matches", json={"a": item["id"], **override})
+        assert response.status_code == 400
+        assert "duckfight_tactic" in response.json()["detail"]
+    reference = client.post(
+        "/api/policies",
+        params={"filename": "a-practice-walker.onnx"},
+        content=(BUNDLED / "alpha_walking.onnx").read_bytes(),
+    ).json()
+    assert reference["practice"] and reference["strategy"] == "pressure"
 
 
 @pytest.mark.parametrize(

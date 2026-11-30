@@ -15,7 +15,7 @@ uv run duckfight serve
 ```
 
 Upload `policies/my-fighter.onnx` for one corner. It is recognized as autonomous
-`sumo_v1`; app tactics are disabled because the commander is inside the graph.
+`sumo_v1`; the exported graph contains the commander that controls its movement.
 The output still consists of 14 raw joint actions and the walker's action scale
 is preserved. No Python commander is called at match time.
 

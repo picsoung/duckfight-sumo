@@ -31,15 +31,19 @@ def test_external_weights_are_rejected_before_runtime_resolution(tmp_path):
 
 
 def test_validation_uses_real_inference_and_physics_without_network(tmp_path):
-    (tmp_path / "a.onnx").write_bytes((ASSETS / "alpha_walking.onnx").read_bytes())
+    model = onnx.load(ASSETS / "alpha_walking.onnx")
+    model.metadata_props.add(key="duckfight_tactic", value="retreat")
+    onnx.save(model, tmp_path / "a.onnx")
     result = run({"kind": "validation"}, tmp_path, tmp_path / "output")
     assert result["valid"] and result["contract"] == "locomotion_v1"
+    assert result["declared_tactic"] == "retreat"
     assert len(result["smoke_test"]["bouts"]) == 2
     assert result["runner_platform"] == platform_id()
 
 
 def test_large_onnx_metadata_does_not_overflow_validation_or_smoke_reports(tmp_path):
     model = onnx.load(ASSETS / "alpha_walking.onnx")
+    model.metadata_props.add(key="duckfight_tactic", value="chase")
     padding = model.metadata_props.add()
     padding.key, padding.value = "unrelated_training_notes", "A" * (3 * 1024 * 1024)
     path = tmp_path / "a.onnx"
@@ -52,13 +56,21 @@ def test_large_onnx_metadata_does_not_overflow_validation_or_smoke_reports(tmp_p
     assert len(result["smoke_test"]["bouts"]) == 2
 
 
-@pytest.mark.parametrize("tactic", ["chase", "hold"])
+def test_validation_rejects_a_walker_without_team_behavior(tmp_path):
+    (tmp_path / "a.onnx").write_bytes((ASSETS / "alpha_walking.onnx").read_bytes())
+    result = run({"kind": "validation"}, tmp_path, tmp_path / "output")
+    assert not result["valid"] and "duckfight_tactic" in result["error"]
+
+
+@pytest.mark.parametrize("tactic", ["chase", "hold", "file"])
 def test_task_writes_a_replay_and_preserves_a_draw(tmp_path, tactic):
     inputs, output = tmp_path / "inputs", tmp_path / "output"
     inputs.mkdir()
     output.mkdir()
-    for side in ("a", "b"):
-        (inputs / f"{side}.onnx").write_bytes((ASSETS / "alpha_walking.onnx").read_bytes())
+    for side, declared in (("a", "counter"), ("b", "retreat")):
+        model = onnx.load(ASSETS / "alpha_walking.onnx")
+        model.metadata_props.add(key="duckfight_tactic", value=declared)
+        onnx.save(model, inputs / f"{side}.onnx")
     rules = Rules(radius=0.5, time_limit=0.02, wins_to_take_match=1, max_rounds=2).to_dict()
     rules.update(runner_platform=platform_id(), engine_version="sumo-1")
     result = run(
@@ -76,6 +88,10 @@ def test_task_writes_a_replay_and_preserves_a_draw(tmp_path, tactic):
         output,
     )
     assert result["status"] == "complete" and result["simulator_status"] == "draw"
+    expected = (
+        ["counter", "retreat"] if tactic == "file" else ["idle" if tactic == "hold" else tactic] * 2
+    )
+    assert [p["strategy"] for p in result["policies"]] == expected
     assert result["winner"] is None
     replay = json.loads((output / "match/round-1.json").read_text())
     assert replay["time"][-1] == pytest.approx(0.02)

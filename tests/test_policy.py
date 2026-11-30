@@ -3,7 +3,9 @@ import onnx
 import pytest
 from onnx import TensorProto, helper, numpy_helper
 
-from duckfight.policy import OnnxPolicy
+from duckfight.config import Rules
+from duckfight.engine import Duel
+from duckfight.policy import OnnxPolicy, PolicySpec, load_policy
 
 
 def make_policy(path, width=61, output=14, values=None, metadata=None):
@@ -35,6 +37,7 @@ def test_real_onnx_contract_and_raw_observation(tmp_path):
         {"width": 72},
         {"metadata": {"action_scale": "nan"}},
         {"metadata": {"joint_names": "bad"}},
+        {"metadata": {"duckfight_tactic": "not-a-tactic"}},
     ],
 )
 def test_wrong_contract_is_rejected(tmp_path, kwargs):
@@ -48,3 +51,41 @@ def test_sumo_contract_requires_explicit_version(tmp_path):
     )
     assert policy.width == 72
     assert policy.identity["contract"] == "sumo_v1"
+
+
+def test_unmarked_walker_requires_a_team_declaration(tmp_path):
+    source = str(make_policy(tmp_path / "walker.onnx"))
+    with pytest.raises(ValueError, match="duckfight_tactic"):
+        load_policy(PolicySpec(source))
+    assert load_policy(PolicySpec(source, "counter")).identity["strategy"] == "counter"
+    assert load_policy(PolicySpec()).identity["strategy"] == "idle"
+
+
+def test_file_behavior_drives_real_observations(arena, tmp_path):
+    source = str(make_policy(tmp_path / "team.onnx", metadata={"duckfight_tactic": "counter"}))
+    autonomous = str(
+        make_policy(
+            tmp_path / "own.onnx",
+            width=72,
+            metadata={
+                "duckfight_contract": "sumo_v1",
+                "duckfight_tactic": "pressure",
+            },
+        )
+    )
+    policies = [load_policy(PolicySpec(source, "retreat")), load_policy(PolicySpec(autonomous))]
+    assert policies[0].identity["declared_tactic"] == policies[0].identity["strategy"] == "counter"
+    assert policies[1].identity["strategy"] == "autonomous"
+    assert policies[1].identity["declared_tactic"] is None
+    game = Duel(arena, policies, ["retreat", "file"], Rules(), 1)
+    assert game.observation(0, 0, True)[48] == pytest.approx(0.25)
+    np.testing.assert_array_equal(game.observation(1, 0, True)[48:61], np.zeros(13))
+
+
+def test_hold_declaration_and_old_pinned_match(tmp_path):
+    path = str(make_policy(tmp_path / "walker.onnx", metadata={"duckfight_tactic": "hold"}))
+    assert load_policy(PolicySpec(path)).identity["strategy"] == "idle"
+    assert (
+        load_policy(PolicySpec(path, "retreat", locked_strategy=True)).identity["strategy"]
+        == "retreat"
+    )
