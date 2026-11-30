@@ -19,7 +19,16 @@ Upload `policies/my-fighter.onnx` for one corner. It is recognized as autonomous
 The output still consists of 14 raw joint actions and the walker's action scale
 is preserved. No Python commander is called at match time.
 
-The strategy is deliberately simple and **not learned or claimed competitive**.
-Replace it with a learned commander in a future training recipe, or train the
-whole actor; export all required stages, then compare outputs and evaluate it.
-The script refuses to overwrite an existing output file.
+The default strategy is deliberately simple and **not learned or claimed competitive**.
+For a ready-made autonomous upload, use
+[`baselines/rookie-starter.onnx`](baselines/rookie-starter.onnx), with provenance
+and rebuild instructions in [its README](baselines/README.md).
+The composer also accepts speed, turn gain, turn limit, edge margin and alignment
+floor. `--alignment-floor 0` reduces forward speed when the duck is not facing its
+target; the default of 1 preserves the original example. Existing output files
+are never overwritten.
+
+To fit these parameters through CPU simulation, follow the
+[CPU training tutorial](../training/CPU_TUTORIAL.md). This is evolutionary policy
+search over the scripted controller family; the walking network stays frozen.
+It does not train new locomotion weights or a neural sumo actor.

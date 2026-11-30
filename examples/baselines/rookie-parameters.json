@@ -1,0 +1,7 @@
+{
+  "speed": 0.45,
+  "turn_gain": 2.0,
+  "turn_limit": 0.8,
+  "edge_margin": 0.12,
+  "alignment_floor": 0.0
+}

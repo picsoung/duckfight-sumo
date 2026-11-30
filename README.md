@@ -4,15 +4,22 @@ Run two Microduck policies in a shared MuJoCo arena, watch them fight live, and
 inspect the referee's result. This is the participant kit for
 [DuckFightClub](https://duckfight.club/participate).
 
+**Joining the December 1 hackathon?** Start with the
+[team guide](docs/HACKATHON.md). It takes you from a ready-made fighter to a
+CPU optimization experiment and a submission-ready ONNX. A
+[short French brief](docs/CHALLENGE_BRIEF_FR.md) is available for the event.
+
 **Included:** the full local match UI, two official walking policies, the robot
 model and collision meshes, crowd, logos, fonts, Three.js, CPU evaluator,
 validation tool, and an example that embeds a walker inside an autonomous ONNX
 fighter. Running a match needs no GPU, PyTorch, Node.js, accounts, or separate
 Microduck checkout. Initial dependency installation needs internet access.
 
-**Training status:** the CPU practice and evaluation tools work. A GPU sumo PPO
-environment and sumo-trained checkpoint are not included yet. The included
-fighters are trained walkers with scripted tactics, not sumo-trained champions.
+**Training status:** CPU tactical parameter search is available as an experimental
+participant example. It tunes five commander parameters through actual bouts,
+with the walking network frozen. It is not neural-network fine-tuning or PPO.
+A GPU sumo PPO environment and a competitive learned sumo checkpoint are not
+included yet. The bundled fighters remain trained walkers with scripted tactics.
 
 ## Run your first match
 
@@ -20,7 +27,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
 Python 3.12 is required; uv can install it if it is missing.
 
 ```bash
-git clone https://github.com/picsoung/duckfight-sumo.git
+git clone --branch v0.2.0 --depth 1 https://github.com/picsoung/duckfight-sumo.git
 cd duckfight-sumo
 uv sync --locked
 uv run duckfight fetch-baselines
@@ -46,6 +53,9 @@ deadline and drawn-bracket-match procedure must be announced before policy lock.
 - [Local UI, command-line matches and evaluation](docs/TESTING.md)
 - [Combine a sumo commander and a walking policy](examples/README.md)
 - [Training resources and current gaps](training/README.md)
+- [Beginner CPU training tutorial](training/CPU_TUTORIAL.md)
+- [Hackathon team guide](docs/HACKATHON.md)
+- [Submission checklist and team template](docs/SUBMISSION.md)
 - [Asset sources and licenses](THIRD_PARTY.md)
 
 ```bash
@@ -82,3 +92,8 @@ The wheel includes the model, example walkers and browser assets. Source
 versions are pinned in `src/duckfight/assets/manifest.json`. The original
 DuckFightClub application code is Apache-2.0; models, brands, fonts and upstream
 components keep their separate terms in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Workshop examples and tutorials are in the source checkout/ZIP. Use the
+[v0.2.0 release](https://github.com/picsoung/duckfight-sumo/releases/tag/v0.2.0)
+when sharing a fixed kit with a team. Initial dependency installation needs
+internet; robot models and browser assets are bundled for local use afterward.
