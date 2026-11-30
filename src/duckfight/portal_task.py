@@ -46,7 +46,7 @@ def run(spec, inputs, output):
         try:
             path = inputs / "a.onnx"
             reject_external_weights(path)
-            result = validate_policy(path)
+            result = validate_policy(path, team=True)
             smoke = evaluate(
                 robot_directory(),
                 (PolicySpec(str(path)), PolicySpec("hold")),
@@ -85,7 +85,11 @@ def run(spec, inputs, output):
     result = play_match(
         robot_directory(),
         tuple(
-            PolicySpec(str(path), "idle" if entrant["tactic"] == "hold" else entrant["tactic"])
+            PolicySpec(
+                str(path),
+                "idle" if entrant.get("tactic") == "hold" else entrant.get("tactic", "file"),
+                locked_strategy=True,
+            )
             for path, entrant in ((a, config["a"]), (b, config["b"]))
         ),
         rules,

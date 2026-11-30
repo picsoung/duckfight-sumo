@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .config import Rules
 from .download import FILES
 from .match import write_json
-from .policy import TACTICS, OnnxPolicy
+from .policy import TACTICS, OnnxPolicy, resolve_strategy
 from .scene import build_arena, web_scene
 from .uploads import upload_policy
 
@@ -32,8 +32,8 @@ class MatchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     a: str = "hold"
     b: str = "hold"
-    a_strategy: str = "chase"
-    b_strategy: str = "chase"
+    a_strategy: str = "file"
+    b_strategy: str = "file"
     radius: float = Field(default=1, ge=0.4, le=3)
     time_limit: float = Field(default=45, ge=0.1, le=180)
     seed: int = Field(default=1, ge=0, le=2**32 - 1)
@@ -47,6 +47,38 @@ class MatchRequest(BaseModel):
         if self.mode == "best_of_three" and self.max_rounds < 3:
             raise ValueError("Best-of-three mode needs at least three possible rounds")
         return self
+
+
+PRACTICE_TACTICS = {FILES["alpha_walking.onnx"]: "pressure", FILES["velstand.onnx"]: "counter"}
+
+
+def match_behavior(identity):
+    practice = PRACTICE_TACTICS.get(identity["sha256"])
+    if practice:
+        return {"strategy": practice, "practice": True}
+    try:
+        return {"strategy": resolve_strategy(identity, "file")}
+    except ValueError as error:
+        return {"match_error": str(error)}
+
+
+def corner_strategy(path, requested):
+    if requested != "file" and requested not in TACTICS:
+        raise HTTPException(400, "Unknown commander")
+    if path == "hold":
+        return "file"
+    try:
+        identity = OnnxPolicy(Path(path)).identity
+        behavior = match_behavior(identity)
+    except Exception as error:
+        raise HTTPException(400, "Unsupported or invalid ONNX policy") from error
+    if "match_error" in behavior:
+        raise HTTPException(400, behavior["match_error"])
+    if behavior.get("practice"):
+        return behavior["strategy"] if requested == "file" else requested
+    # Only bundled practice walkers accept a separate movement command.
+    # Resolve the team's file again after the worker freezes its bytes.
+    return "file"
 
 
 def create_app(robot_dir: Path, policies_dir: Path, store: Path) -> FastAPI:
@@ -120,7 +152,12 @@ def create_app(robot_dir: Path, policies_dir: Path, store: Path) -> FastAPI:
             try:
                 policy = OnnxPolicy(path)
                 items.append(
-                    {"id": path.name, "name": path.stem, "contract": policy.identity["contract"]}
+                    {
+                        "id": path.name,
+                        "name": path.stem,
+                        "contract": policy.identity["contract"],
+                        **match_behavior(policy.identity),
+                    }
                 )
             except Exception:  # noqa: BLE001 - quarantine models rejected by any ONNX parser error
                 items.append(
@@ -162,7 +199,8 @@ def create_app(robot_dir: Path, policies_dir: Path, store: Path) -> FastAPI:
 
     @app.post("/api/policies", status_code=201)
     async def upload(request: Request):
-        return await upload_policy(request, policies_dir)
+        item = await upload_policy(request, policies_dir)
+        return {**item, **match_behavior(item)}
 
     @lru_cache(maxsize=1)
     def preview():
@@ -217,9 +255,10 @@ def create_app(robot_dir: Path, policies_dir: Path, store: Path) -> FastAPI:
 
     @app.post("/api/matches", status_code=202)
     def start(request: MatchRequest):
-        if request.a_strategy not in TACTICS or request.b_strategy not in TACTICS:
-            raise HTTPException(400, "Unknown commander")
         a, b = policy_path(request.a), policy_path(request.b)
+
+        a_strategy = corner_strategy(a, request.a_strategy)
+        b_strategy = corner_strategy(b, request.b_strategy)
         identity = secrets.token_hex(8)
         args = [
             sys.executable,
@@ -231,9 +270,9 @@ def create_app(robot_dir: Path, policies_dir: Path, store: Path) -> FastAPI:
             "--b",
             b,
             "--a-strategy",
-            request.a_strategy,
+            a_strategy,
             "--b-strategy",
-            request.b_strategy,
+            b_strategy,
             "--robot-dir",
             str(robot_dir),
             "--radius",

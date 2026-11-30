@@ -212,14 +212,6 @@
                 hidden
               ></p>
               <p class="policy-note" id="contract-a"></p>
-              <label for="strategy-a">Tactics</label
-              ><select id="strategy-a" name="a_strategy">
-                <option value="pressure">Pressure · close in & push</option>
-                <option value="counter">Counter · measured approach</option>
-                <option value="chase">Approach & push</option>
-                <option value="retreat">Turn & retreat</option>
-                <option value="idle">Hold position</option>
-              </select>
             </fieldset>
             <fieldset>
               <legend>Corner B <span class="dot dot-b"></span></legend>
@@ -248,16 +240,6 @@
                 hidden
               ></p>
               <p class="policy-note" id="contract-b"></p>
-              <label for="strategy-b">Tactics</label
-              ><select id="strategy-b" name="b_strategy">
-                <option value="pressure">Pressure · close in & push</option>
-                <option value="counter" selected>
-                  Counter · measured approach
-                </option>
-                <option value="chase">Approach & push</option>
-                <option value="retreat">Turn & retreat</option>
-                <option value="idle">Hold position</option>
-              </select>
             </fieldset>
             <div class="settings">
               <div>
@@ -335,14 +317,11 @@
           numerical simulator failure voids the match.
         </p>
         <p>
-          The exhibition combines trained 61-input walking policies with sumo
-          tactics. Pressure closes in with a stronger forward command; Counter
-          approaches more cautiously. Both turn inward near the boundary. These
-          are locomotion baselines, not sumo-trained policies. Upload an ONNX
-          file up to 32 MiB for either corner. A 72-input
-          <code>sumo_v1</code> policy observes the opponent and boundary and
-          chooses its own tactics. Hold stance is an untrained joint-target
-          baseline.
+          Upload one ONNX file per team, up to 32 MiB each. A 72-input
+          <code>sumo_v1</code> policy controls its own movements. A team entering
+          a 61-input walker specifies its tactic in the file using
+          <code>duckfight_tactic</code>. The supplied practice walkers use Pressure
+          for Alpha Walking and Counter for Velstand.
         </p>
       </details>
       <section class="history">

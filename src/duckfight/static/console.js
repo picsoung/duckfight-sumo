@@ -39,21 +39,18 @@ function facts(radius, limit) {
 function syncPolicy(side) {
   const policy = inventory.get($(`policy-${side}`).value);
   const autonomous = policy?.contract === 'sumo_v1';
-  $(`strategy-${side}`).disabled = running || autonomous;
+  const label = tacticLabel(policy?.strategy, policy?.contract);
   $(`contract-${side}`).textContent =
-    policy?.error ||
+    policy?.error || policy?.match_error ||
     (autonomous
-      ? '72 inputs · chooses its own tactics'
+      ? 'Autonomous team policy'
       : policy?.id === 'hold'
         ? 'Joint-target baseline · untrained'
-        : '61 inputs · receives tactical commands');
+        : policy?.practice ? `Practice walker · ${label}` : `Tactic from file · ${label}`);
   if (!currentMatch) {
     $(`name-${side}`).textContent =
       policy?.name.replace(' · built-in', '') || 'Choose a policy';
-    $(`tactic-${side}`).textContent = tacticLabel(
-      $(`strategy-${side}`).value,
-      policy?.contract,
-    );
+    $(`tactic-${side}`).textContent = policy?.match_error || policy?.error ? '' : label;
   }
 }
 
@@ -159,7 +156,12 @@ function updateControls() {
       const side = /^(?:upload|file)-([ab])$/.exec(element.id)?.[1];
       element.disabled = side ? uploads.has(side) : running;
     });
-  $('run').disabled = running || uploads.size > 0 || !ready;
+  const busy = running || uploads.size > 0 || !ready;
+  const ineligible = ['a', 'b'].some((side) => {
+    const policy = inventory.get($(`policy-${side}`).value);
+    return !policy || policy.error || policy.match_error;
+  });
+  $('run').disabled = busy || ineligible;
   const single = $('match-mode').value === 'single';
   const label = running
     ? single
@@ -171,7 +173,7 @@ function updateControls() {
   $('run').firstChild.textContent = `${label} `;
   $('broadcast-run').textContent = label;
   $('broadcast-run').disabled = $('run').disabled;
-  $('exhibition').disabled = $('run').disabled || !exhibitionPreset?.available;
+  $('exhibition').disabled = busy || !exhibitionPreset?.available;
   for (const side of ['a', 'b']) syncPolicy(side);
 }
 
@@ -227,9 +229,10 @@ async function uploadPolicy(side, file) {
     );
     inventory.set(policy.id, policy);
     populatePolicies(side, policy.id);
-    status.textContent = running
+    status.textContent = policy.match_error || (running
       ? `${file.name} uploaded. Available for the next match.`
-      : `${file.name} ready · ${policy.contract}`;
+      : `${file.name} ready · ${policy.contract}`);
+    status.classList.toggle('error', Boolean(policy.match_error));
     if (!currentMatch) $(`name-${side}`).textContent = policy.name;
   } catch (error) {
     status.textContent = error.message;
@@ -560,7 +563,7 @@ async function history() {
 
 $('match-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!viewer || running || uploads.size) return;
+  if (!viewer || $('run').disabled) return;
   sound.arm();
   const request = Object.fromEntries(
     new FormData(event.currentTarget).entries(),
@@ -614,9 +617,9 @@ for (const side of ['a', 'b']) {
     uploadPolicy(side, event.target.files[0]),
   );
   $(`policy-${side}`).addEventListener('change', () => {
-    syncPolicy(side);
+    $(`upload-status-${side}`).hidden = true;
+    updateControls();
   });
-  $(`strategy-${side}`).addEventListener('change', () => syncPolicy(side));
 }
 $('go-live').addEventListener('click', () => {
   if (!lastLive || !running) return;
@@ -764,8 +767,6 @@ $('exhibition').addEventListener('click', () => {
   const mapping = {
     a: 'policy-a',
     b: 'policy-b',
-    a_strategy: 'strategy-a',
-    b_strategy: 'strategy-b',
     radius: 'radius',
     time_limit: 'limit',
     seed: 'seed',

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .config import Rules, robot_directory
 from .match import load_replay, play_match
-from .policy import TACTICS, PolicySpec
+from .policy import STRATEGY_CHOICES, PolicySpec
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
     match.add_argument("--a", default="hold", help="A's ONNX path, or hold")
     match.add_argument("--b", default="hold", help="B's ONNX path, or hold")
     for side in ("a", "b"):
-        match.add_argument(f"--{side}-strategy", choices=tuple(TACTICS), default="chase")
+        match.add_argument(f"--{side}-strategy", choices=STRATEGY_CHOICES, default="file")
     match.add_argument("--robot-dir")
     match.add_argument("--radius", type=float, default=1.0)
     match.add_argument("--time-limit", type=float, default=45.0)
@@ -46,10 +46,11 @@ def main():
     fetch.add_argument("--output", type=Path, default=Path("policies"))
     validate = commands.add_parser("validate", help="Check an ONNX policy and run test inference")
     validate.add_argument("file", type=Path)
+    validate.add_argument("--team", action="store_true", help="Require a self-directed match entry")
     evaluate = commands.add_parser("evaluate", help="Compare policies over seeds and both sides")
     for side in ("a", "b"):
         evaluate.add_argument(f"--{side}", default="hold")
-        evaluate.add_argument(f"--{side}-strategy", choices=tuple(TACTICS), default="pressure")
+        evaluate.add_argument(f"--{side}-strategy", choices=STRATEGY_CHOICES, default="pressure")
     evaluate.add_argument("--robot-dir")
     evaluate.add_argument("--radius", type=float, default=0.5)
     evaluate.add_argument("--time-limit", type=float, default=30)
@@ -82,7 +83,7 @@ def main():
         elif args.command == "validate":
             from .validation import validate_policy
 
-            print(json.dumps(validate_policy(args.file.resolve()), indent=2))
+            print(json.dumps(validate_policy(args.file.resolve(), team=args.team), indent=2))
         elif args.command == "serve":
             import uvicorn
 

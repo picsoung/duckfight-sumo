@@ -19,6 +19,7 @@ TACTICS = {
     "retreat": "Retreat · turn away",
     "idle": "Hold position",
 }
+STRATEGY_CHOICES = ("file", *TACTICS)
 
 
 class PolicyFault(RuntimeError):
@@ -28,11 +29,13 @@ class PolicyFault(RuntimeError):
 @dataclass(frozen=True)
 class PolicySpec:
     source: str = "hold"
-    strategy: str = "chase"
+    strategy: str = "file"
+    # Older competition snapshots pinned a tactic before files could declare one.
+    locked_strategy: bool = False
 
     def __post_init__(self):
-        if self.strategy not in TACTICS:
-            raise ValueError(f"strategy must be one of {', '.join(TACTICS)}")
+        if self.strategy not in STRATEGY_CHOICES:
+            raise ValueError(f"strategy must be one of {', '.join(STRATEGY_CHOICES)}")
 
 
 class HoldPolicy:
@@ -43,6 +46,7 @@ class HoldPolicy:
         "name": "Hold stance",
         "source": "builtin:hold",
         "contract": "locomotion_v1",
+        "declared_tactic": None,
     }
 
     def act(self, obs):
@@ -87,6 +91,13 @@ class OnnxPolicy:
         meta = self.session.get_modelmeta().custom_metadata_map
         if self.width == 72 and meta.get("duckfight_contract") != "sumo_v1":
             raise ValueError("72-input policies must declare duckfight_contract=sumo_v1 metadata")
+        # A sumo graph may inherit metadata from an embedded walker; its commands
+        # always come from the graph itself. Only a bare walker uses this field.
+        declared_tactic = meta.get("duckfight_tactic") if self.width == 61 else None
+        if declared_tactic == "hold":
+            declared_tactic = "idle"
+        if declared_tactic is not None and declared_tactic not in TACTICS:
+            raise ValueError(f"duckfight_tactic must be one of {', '.join(TACTICS)} (or hold)")
         if meta.get("joint_names") and tuple(meta["joint_names"].split(",")) != JOINT_NAMES:
             raise ValueError("Policy joint order disagrees with Microduck's 14-joint contract")
         names = meta.get("observation_names", "")
@@ -116,6 +127,7 @@ class OnnxPolicy:
             "source": path.name,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "contract": "sumo_v1" if self.width == 72 else "locomotion_v1",
+            "declared_tactic": declared_tactic,
             "action_scale": self.scale,
             "metadata": metadata_summary,
         }
@@ -140,10 +152,33 @@ class OnnxPolicy:
         return result[0]
 
 
+def resolve_strategy(identity, requested="file"):
+    """Resolve the policy's command source before a bout starts."""
+    if "locked_tactic" in identity:
+        return identity["locked_tactic"]
+    if identity["contract"] == "sumo_v1":
+        return "autonomous"
+    if identity.get("declared_tactic"):
+        return identity["declared_tactic"]
+    if requested in TACTICS:
+        return requested
+    if requested != "file":
+        raise ValueError("Unsupported tactic")
+    if identity.get("source") == "builtin:hold":
+        return "idle"
+    raise ValueError(
+        "This 61-input walker needs duckfight_tactic ONNX metadata for a team match. "
+        f"Declare one of {', '.join(TACTICS)}, or export an autonomous 72-input sumo_v1 policy."
+    )
+
+
 def load_policy(spec: PolicySpec):
     policy = HoldPolicy() if spec.source == "hold" else OnnxPolicy(Path(spec.source))
     # Per-instance identity: a caller cannot mutate HoldPolicy's class-level descriptor.
-    policy.identity = {**policy.identity, "strategy": spec.strategy}
+    policy.identity = policy.identity.copy()
+    if spec.locked_strategy and spec.strategy != "file":
+        policy.identity["locked_tactic"] = spec.strategy
+    policy.identity["strategy"] = resolve_strategy(policy.identity, spec.strategy)
     return policy
 
 

@@ -77,7 +77,7 @@ def test_input_policy_is_frozen_before_any_round(robot_dir, tmp_path, monkeypatc
 
     import numpy as np
 
-    original = make_policy(tmp_path / "entrant.onnx")
+    original = make_policy(tmp_path / "entrant.onnx", metadata={"duckfight_tactic": "counter"})
     expected_hash = hashlib.sha256(original.read_bytes()).hexdigest()
     run = Duel.run
 

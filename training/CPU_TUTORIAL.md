@@ -55,7 +55,7 @@ uv run duckfight validate policies/my-first-sumo.onnx
 ```
 
 Upload that file in the match UI. It uses `sumo_v1` and makes its own tactical
-decisions, so the UI's tactics selector is disabled for it. Both the commander
+decisions as soon as the organizer selects the file. Both the commander
 and the walking weights are inside the file; Python is not called during a bout.
 
 ## 3. Run CPU parameter search
